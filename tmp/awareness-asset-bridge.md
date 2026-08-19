@@ -1,0 +1,7 @@
+# Temporary awareness EP00 asset bridge
+
+This file contains short-lived signed asset links used only to recover an interrupted render session. The links expire automatically.
+
+- [shot-1](https://dnznrvs05pmza.cloudfront.net/c01316b3-b6f8-4e35-a6da-1635a5f7f026.mp4?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiOWEzNmVhODgzMDZkNDRmZiIsImJ1Y2tldCI6InJ1bndheS10YXNrLWFydGlmYWN0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc4NzIyNjI0OH0.15S5h5GDitKguxUTINYmPhTxR0480nK0s4DnO_IxCJo)
+- [shot-2](https://dnznrvs05pmza.cloudfront.net/1b13a902-780f-4318-94ff-b3cab055052c.mp4?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiYmIzMmI1ZDRiZjJkMGNkYiIsImJ1Y2tldCI6InJ1bndheS10YXNrLWFydGlmYWN0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc4NzI5MzE0MH0.ZkTR2Z6pK1J7Q9qJyd6hmau4BAPlXhNcDrgXKAfZLZE)
+- [shot-3](https://dnznrvs05pmza.cloudfront.net/c917bd9f-51d8-4085-afbf-ef8142024c64.mp4?_jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJrZXlIYXNoIjoiZTA0ZmQ3OTVjOTc3ODNhOSIsImJ1Y2tldCI6InJ1bndheS10YXNrLWFydGlmYWN0cyIsInN0YWdlIjoicHJvZCIsImV4cCI6MTc4NzI3NDUxN30.YdBvjhZc35QHCRxLu9wUXEruY5I60bXfP89viwPhPzM)
