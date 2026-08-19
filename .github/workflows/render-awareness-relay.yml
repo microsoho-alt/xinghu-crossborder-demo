@@ -1,0 +1,118 @@
+name: Temporary awareness EP00 render relay
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tmp/awareness-render/**'
+      - '.github/workflows/render-awareness-relay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: temporary-awareness-ep00-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tmp/awareness-render
+    steps:
+      - name: Check out isolated render source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install render dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-noto-cjk
+          npm install
+          python -m pip install --disable-pip-version-check --upgrade edge-tts pillow
+          ffmpeg -version | head -n 1
+          fc-match 'Noto Sans CJK SC'
+
+      - name: Fetch and verify existing generated shots
+        run: python scripts/fetch_media.py
+
+      - name: Generate Mandarin narration and original soundtrack
+        run: python scripts/generate_audio.py
+
+      - name: Type-check composition
+        run: npx tsc --noEmit
+
+      - name: Render final and preview MP4 files
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          npx remotion render index.ts AwarenessOpening output/ep00-final.mp4 \
+            --codec=h264 \
+            --crf=18 \
+            --pixel-format=yuv420p \
+            --audio-codec=aac
+          npx remotion render index.ts AwarenessOpening output/ep00-preview.mp4 \
+            --codec=h264 \
+            --crf=28 \
+            --scale=0.5 \
+            --pixel-format=yuv420p \
+            --audio-codec=aac
+
+      - name: Validate publication contract
+        run: python scripts/validate_output.py output/ep00-final.mp4
+
+      - name: Build eight-frame visual contact sheet
+        run: |
+          set -euo pipefail
+          mkdir -p output/frames
+          for t in 1 5 9.8 12 18 23 28 31; do
+            safe="${t/./_}"
+            ffmpeg -y -loglevel error -ss "$t" -i output/ep00-final.mp4 -frames:v 1 "output/frames/${safe}.jpg"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          root = Path('output/frames')
+          entries = [
+              ('1s', '1.jpg'), ('5s', '5.jpg'), ('9.8s', '9_8.jpg'), ('12s', '12.jpg'),
+              ('18s', '18.jpg'), ('23s', '23.jpg'), ('28s', '28.jpg'), ('31s', '31.jpg'),
+          ]
+          sheet = Image.new('RGB', (1080, 1040), '#111417')
+          draw = ImageDraw.Draw(sheet)
+          for index, (label, filename) in enumerate(entries):
+              image = Image.open(root / filename).convert('RGB')
+              image.thumbnail((270, 480))
+              x = (index % 4) * 270
+              y = (index // 4) * 520
+              sheet.paste(image, (x, y + 30))
+              draw.text((x + 10, y + 7), label, fill='#F4EFE6')
+          sheet.save('output/ep00-contact-sheet.jpg', quality=92)
+          PY
+
+      - name: Upload finished review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: awareness-ep00-review-package
+          path: |
+            tmp/awareness-render/output/ep00-final.mp4
+            tmp/awareness-render/output/ep00-preview.mp4
+            tmp/awareness-render/output/ep00-contact-sheet.jpg
+            tmp/awareness-render/output/awareness-validation.json
+            tmp/awareness-render/public/awareness/media-evidence.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
