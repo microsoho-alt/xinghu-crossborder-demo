@@ -47,10 +47,10 @@ jobs:
           fc-match 'Noto Sans CJK SC'
 
       - name: Fetch and verify existing generated shots
-        run: python scripts/fetch_media.py
+        run: python awareness/scripts/fetch_media.py
 
       - name: Generate Mandarin narration and original soundtrack
-        run: python scripts/generate_audio.py
+        run: python awareness/scripts/generate_audio.py
 
       - name: Type-check composition
         run: npx tsc --noEmit
@@ -59,12 +59,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p output
-          npx remotion render index.ts AwarenessOpening output/ep00-final.mp4 \
+          npx remotion render awareness/index.ts AwarenessOpening output/ep00-final.mp4 \
             --codec=h264 \
             --crf=18 \
             --pixel-format=yuv420p \
             --audio-codec=aac
-          npx remotion render index.ts AwarenessOpening output/ep00-preview.mp4 \
+          npx remotion render awareness/index.ts AwarenessOpening output/ep00-preview.mp4 \
             --codec=h264 \
             --crf=28 \
             --scale=0.5 \
@@ -72,7 +72,7 @@ jobs:
             --audio-codec=aac
 
       - name: Validate publication contract
-        run: python scripts/validate_output.py output/ep00-final.mp4
+        run: python awareness/scripts/validate_output.py output/ep00-final.mp4
 
       - name: Build eight-frame visual contact sheet
         run: |
