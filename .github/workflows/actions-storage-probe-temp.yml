@@ -1,0 +1,45 @@
+name: Temporary Actions Storage Probe
+
+on:
+  push:
+    branches:
+      - ops/actions-storage-probe-20260822
+    paths:
+      - control/actions-storage-probe-trigger.txt
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ops/actions-storage-probe-20260822
+      - name: Probe repository Actions storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" > /tmp/artifacts.pages
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/caches?per_page=100" > /tmp/caches.pages
+          python3 - <<'PY'
+          import json,pathlib
+          def parse(path,key):
+              s=pathlib.Path(path).read_text(); dec=json.JSONDecoder(); i=0; out=[]
+              while i<len(s):
+                  while i<len(s) and s[i].isspace(): i+=1
+                  if i>=len(s): break
+                  o,j=dec.raw_decode(s,i); out.extend(o.get(key,[])); i=j
+              return out
+          a=parse('/tmp/artifacts.pages','artifacts'); c=parse('/tmp/caches.pages','actions_caches')
+          data={'artifact_count':len(a),'artifact_bytes':sum(int(x.get('size_in_bytes') or 0) for x in a if not x.get('expired')),'cache_count':len(c),'cache_bytes':sum(int(x.get('size_in_bytes') or 0) for x in c)}
+          pathlib.Path('control/actions-storage-probe-report.json').write_text(json.dumps(data,indent=2))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add control/actions-storage-probe-report.json
+          git commit -m "ops: record Actions storage probe"
+          git push origin HEAD:ops/actions-storage-probe-20260822
